@@ -1,5 +1,5 @@
 // The Ranking page: GET /api/ranking on the game server (public, read-only; the server reads it afresh once an hour)
-// and one row per character, each drawn from the game's own layered sheets (assets/ranking, written by the game
+// and one row per character, over all classes or (a button each) the ten of one class; each character drawn from the game's own layered sheets (assets/ranking, written by the game
 // repository's tools/build_ranking_assets.py). Needs assets/config.js loaded first.
 //
 // A character is the body, the pants, the shirt, the head and the head wear on top of each other, then the weapon
@@ -10,6 +10,7 @@
 (() => {
   const api = (window.HEARTWOOD_API || "").replace(/\/+$/, "");
   const top = document.getElementById("rank-top"), rest = document.getElementById("rank-rest"), note = document.getElementById("rank-note");
+  const tabs = document.getElementById("rank-tabs");
   if (!top || !rest || !note) return;
 
   const BASE = "assets/ranking/", CLASSES = ["Warrior", "Rogue", "Priest", "Mage"];
@@ -163,12 +164,28 @@
         fetch(BASE + "looks.json").then((x) => (x.ok ? x.json() : null)).catch(() => null),   // without it: the list, no sprites
       ]);
       if (!r.ok) throw new Error("status " + r.status);
-      const players = (await r.json()).players;
-      if (!Array.isArray(players)) throw new Error("no list");
-      top.replaceChildren(...players.slice(0, 3).map((p) => entry(L, p, true)));
-      rest.replaceChildren(...players.slice(3).map((p) => entry(L, p, false)));
-      note.textContent = players.length ? "Ranked by level, then by experience. Updated every hour." : "No adventurers are ranked yet. Be the first.";
-      note.classList.remove("rank-failed");
+      const answer = await r.json();
+      if (!Array.isArray(answer.players)) throw new Error("no list");
+      // one list at a time: all classes ("all"), or one class by its number
+      const show = (which) => {
+        const players = which === "all" ? answer.players : (answer.classes && answer.classes[which]) || [];
+        drawn.length = 0;
+        top.replaceChildren(...players.slice(0, 3).map((p) => entry(L, p, true)));
+        rest.replaceChildren(...players.slice(3).map((p) => entry(L, p, false)));
+        note.textContent = players.length ? "Ranked by level, then by experience. Updated every hour."
+          : which === "all" ? "No adventurers are ranked yet. Be the first." : "No " + CLASSES[which] + " is ranked yet. Be the first.";
+        note.classList.remove("rank-failed");
+      };
+      if (tabs && answer.classes) {                               // (a server that lists no classes: the one list, no tabs)
+        const buttons = [["all", "All classes"], ...CLASSES.map((name, k) => [String(k), name])].map(([which, label]) => {
+          const b = el("button", "rank-tab", label);
+          b.type = "button"; b.setAttribute("aria-pressed", which === "all" ? "true" : "false");
+          b.addEventListener("click", () => { buttons.forEach((o) => o.setAttribute("aria-pressed", o === b ? "true" : "false")); show(which); });
+          return b;
+        });
+        tabs.replaceChildren(...buttons); tabs.hidden = false;
+      }
+      show("all");
       if (L && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const started = performance.now();                        // the standing clips, all characters in step
         setInterval(() => { const s = (performance.now() - started) / 1000; drawn.forEach((d) => paint(d, s)); }, 50);
@@ -177,7 +194,7 @@
   }
 
   load().catch(() => {
-    top.replaceChildren(); rest.replaceChildren();
+    top.replaceChildren(); rest.replaceChildren(); if (tabs) tabs.hidden = true;
     note.textContent = "The ranking cannot be reached right now. Please try again in a little while.";
     note.classList.add("rank-failed");
   });

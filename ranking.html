@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The Heartwood Online Forever ranking: the ten highest-level adventurers on the server, updated every hour.">
+<meta name="description" content="The Heartwood Online Forever ranking: the ten highest-level adventurers on the server and the top ten Warriors, Rogues, Priests and Mages, updated every hour.">
 <meta name="theme-color" content="#07170f">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://www.heartwoodonlineforever.com/ranking.html">
@@ -41,6 +41,11 @@ main{flex:1;padding-block:56px 72px}
 .head{max-width:640px;margin:0 auto 36px;text-align:center;display:grid;gap:14px}
 .head h1{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:900;color:var(--gold-2);letter-spacing:.03em}
 .lede{font-size:1.15rem}
+.rank-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 28px}
+.rank-tab{font-family:var(--font-display);font-weight:700;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg-muted);cursor:pointer}
+.rank-tab:hover{color:var(--gold-2);border-color:var(--gold)}
+.rank-tab[aria-pressed="true"]{background:linear-gradient(180deg,var(--gold-2),var(--gold) 55%,var(--gold-dim));color:#1b1200;border-color:var(--gold)}
+.rank-tab:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
 .rank-top,.rank-rest{list-style:none;margin:0;padding:0}
 .rank-top{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:end}
 .rank-card{position:relative;background:var(--bg-3);border:1px solid var(--line);border-radius:10px;padding:26px 18px 22px;display:grid;gap:8px;justify-items:center;text-align:center;min-width:0}
@@ -73,7 +78,7 @@ main{flex:1;padding-block:56px 72px}
 footer{padding-block:34px;border-top:1px solid var(--line);color:var(--fg-muted);font-size:.95rem}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
-@media (max-width:720px){.rank-top{grid-template-columns:1fr;max-width:420px;margin-inline:auto}.rank-card.rank-1{order:1}.rank-card.rank-2{order:2}.rank-row{grid-template-columns:24px 96px minmax(0,1fr) auto;gap:8px;padding:0 12px}.rank-row .rank-class{display:none}.rank-row .rank-level small{display:none}}
+@media (max-width:720px){.rank-tabs{gap:6px}.rank-tab{padding:8px 12px;font-size:.7rem;letter-spacing:.06em}.rank-top{grid-template-columns:1fr;max-width:420px;margin-inline:auto}.rank-card.rank-1{order:1}.rank-card.rank-2{order:2}.rank-row{grid-template-columns:24px 96px minmax(0,1fr) auto;gap:8px;padding:0 12px}.rank-row .rank-class{display:none}.rank-row .rank-level small{display:none}}
 @media (max-width:640px){body{font-size:17px}main{padding-block:36px 56px}.brand{font-size:.8rem;letter-spacing:.02em}.nav ul{gap:12px}.nav ul a{font-size:.7rem}.nav .wrap{justify-content:center}}
 .nav ul{margin-left:auto}
 .nav-status{display:inline-flex;align-items:center;gap:8px;flex:none;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-family:var(--font-display);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-muted);white-space:nowrap}
@@ -117,8 +122,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   <div class="head">
     <p class="eyebrow">Ranking</p>
     <h1>The top ten adventurers</h1>
-    <p class="lede">The highest-level characters on the server, as they look in the game.</p>
+    <p class="lede">The highest-level characters on the server, as they look in the game: over all classes, or the best of each class.</p>
   </div>
+
+  <div class="rank-tabs" id="rank-tabs" role="group" aria-label="Which ranking to show" hidden></div>
 
   <ol class="rank-top" id="rank-top" aria-label="Ranks 1 to 3"></ol>
   <ol class="rank-rest" id="rank-rest" start="4" aria-label="Ranks 4 to 10"></ol>
