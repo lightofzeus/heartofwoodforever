@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Donating to Heartwood Online Forever is entirely optional. The game is free to play; donations go toward the cost of the server and its maintenance, and come with gems as a thank-you.">
+<meta name="theme-color" content="#07170f">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://www.heartwoodonlineforever.com/donate.html">
+<title>Donate · Heartwood Online Forever</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+/* Same world as index.html, play.html and ranking.html: dark forest and gold. This page explains what a donation is for (three cards), then takes one: a character, a gem pack and a coin, and after that the amount, the address and how far the payment is. */
+:root{
+  --bg:#07170f; --bg-2:#0d2419; --bg-3:#143324; --fg:#efe9d8; --fg-muted:#b7c2b4;
+  --gold:#e2b64a; --gold-2:#ffe49a; --gold-dim:#9c7420; --leaf:#4fc46d; --bad:#ff9c8a;
+  --line:rgba(226,182,74,.28);
+  --font-display:'Cinzel',Georgia,'Times New Roman',serif;
+  --font-body:'Alegreya',Georgia,'Times New Roman',serif;
+  --font-mono:ui-monospace,Consolas,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:19px;line-height:1.6;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(79,196,109,.14),transparent 60%)}
+a{color:var(--gold-2)}
+a:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));width:100%}
+h1,h2{font-family:var(--font-display);text-wrap:balance;margin:0;line-height:1.15}
+p{margin:0}
+[hidden]{display:none !important}
+.eyebrow{font-family:var(--font-display);font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:700}
+
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:rgba(7,23,15,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;text-decoration:none;color:var(--gold-2);font-family:var(--font-display);font-weight:700;font-size:1rem;letter-spacing:.06em}
+.brand img{width:40px;height:40px;flex:none}
+.nav ul{list-style:none;display:flex;gap:22px;margin:0;padding:0;flex-wrap:wrap}
+.nav ul a{text-decoration:none;color:var(--fg-muted);font-family:var(--font-display);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase}
+.nav ul a:hover,.nav ul a[aria-current]{color:var(--gold-2)}
+
+main{flex:1;padding-block:56px 72px}
+.head{max-width:680px;margin:0 auto 40px;text-align:center;display:grid;gap:14px}
+.head h1{font-size:clamp(1.9rem,5vw,2.8rem);font-weight:900;color:var(--gold-2);letter-spacing:.03em}
+.lede{font-size:1.15rem}
+.reasons{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.reason{background:var(--bg-3);border:1px solid var(--line);border-radius:10px;padding:26px 22px;display:grid;gap:10px;align-content:start;min-width:0}
+.reason svg{width:34px;height:34px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.reason h2{font-size:1.15rem;font-weight:700;color:var(--gold-2);letter-spacing:.04em}
+.reason p{color:var(--fg-muted);font-size:1.02rem}
+
+.give{max-width:820px;margin:32px auto 0;padding:32px 26px;border:1px solid var(--gold);border-radius:10px;display:grid;gap:18px;
+  background:radial-gradient(ellipse 90% 70% at 50% 0%,rgba(226,182,74,.18),transparent 70%),var(--bg-2);box-shadow:0 10px 40px rgba(226,182,74,.12)}
+.give>h2{font-size:1.5rem;font-weight:900;color:var(--gold-2);letter-spacing:.03em;text-align:center}
+.give-intro{max-width:600px;margin-inline:auto;text-align:center}
+.give-note{text-align:center;color:var(--fg-muted)}
+.give-note.failed,.form-error{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;max-width:100%;padding:14px 26px;border-radius:6px;text-decoration:none;font-family:var(--font-display);font-weight:700;letter-spacing:.08em;font-size:.95rem;border:2px solid var(--gold);cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+.btn-gold{background:linear-gradient(180deg,var(--gold-2),var(--gold) 55%,var(--gold-dim));color:#1b1200;box-shadow:0 6px 24px rgba(226,182,74,.3)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(226,182,74,.45)}
+.btn[disabled]{opacity:.6;cursor:progress;transform:none}
+.btn:focus-visible,.small-btn:focus-visible,.link-btn:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+
+/* the order: a name, a pack, a coin */
+#give-form{display:grid;gap:22px}
+.field{display:grid;gap:6px;max-width:420px}
+.field span,.choices legend{font-family:var(--font-display);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.field input,.field select,.field textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 14px;width:100%}
+.field textarea{resize:vertical;min-height:110px;line-height:1.5}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:3px solid var(--leaf);outline-offset:1px;border-color:var(--gold)}
+.field small{color:var(--fg-muted);font-size:.9rem}
+.choices{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+.choices legend{padding:0;margin-bottom:10px}
+.picks{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.picks.wide{grid-template-columns:repeat(3,1fr)}
+.pick{position:relative;display:block;cursor:pointer}
+.pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pick-box{display:grid;gap:2px;height:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg-3);text-align:center}
+.pick-box b{font-family:var(--font-display);font-weight:900;font-size:1.25rem;color:var(--gold-2);letter-spacing:.04em;line-height:1.3}
+.pick-box small{color:var(--fg-muted);font-size:.92rem;line-height:1.35}
+.pick:hover .pick-box{border-color:var(--gold)}
+.pick input:checked+.pick-box{border-color:var(--gold);background:linear-gradient(180deg,rgba(226,182,74,.3),rgba(226,182,74,.1)),var(--bg-3);box-shadow:0 0 0 1px var(--gold)}
+.pick input:checked+.pick-box small{color:var(--fg)}
+.pick input:focus-visible+.pick-box{outline:3px solid var(--leaf);outline-offset:2px}
+.pick-tag{position:absolute;top:-9px;right:10px;padding:1px 9px;border-radius:999px;background:var(--leaf);color:#06240f;font-family:var(--font-display);font-style:normal;font-weight:700;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;line-height:1.7;pointer-events:none}
+.fee-note{color:var(--fg-muted);font-size:.98rem}
+.fee-note b{color:var(--fg);font-weight:700}
+.form-end{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+
+/* the payment: what to send where, and how far it is */
+#pay{display:grid;gap:20px}
+.pay-for{text-align:center;font-size:1.15rem}
+.pay-for b{color:var(--gold-2)}
+.pay-grid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--bg-3)}
+.pay-qr{width:176px;height:176px;border-radius:8px;background:#fff;display:block}
+.pay-lines{margin:0;display:grid;gap:14px;min-width:0}
+.pay-lines div{display:grid;gap:2px;min-width:0}
+.pay-lines dt{font-family:var(--font-display);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.pay-lines dd{margin:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.pay-amount{font-family:var(--font-mono);font-size:1.5rem;font-weight:700;color:var(--gold-2);user-select:all}
+.pay-lines code{font-family:var(--font-mono);font-size:.9rem;line-height:1.4;overflow-wrap:anywhere;min-width:0;user-select:all}
+.small-btn{min-width:88px;padding:6px 12px;border-radius:6px;border:1px solid var(--gold);background:transparent;color:var(--gold-2);font-family:var(--font-display);font-weight:700;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.small-btn:hover{background:rgba(226,182,74,.14)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;counter-reset:step}
+.steps li{counter-increment:step;display:grid;gap:6px;justify-items:center;text-align:center;font-family:var(--font-display);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-muted);opacity:.55}
+.steps li::before{content:counter(step);width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.steps li.done{opacity:1;color:var(--leaf)}
+.steps li.done::before{content:"✓";border-color:var(--leaf);background:rgba(79,196,109,.16)}
+.steps li.now{opacity:1;color:var(--gold-2)}
+.steps li.now::before{border-color:var(--gold);background:rgba(226,182,74,.2);box-shadow:0 0 0 0 rgba(255,228,154,.6);animation:step-pulse 1.8s ease-out infinite}
+@keyframes step-pulse{70%,100%{box-shadow:0 0 0 10px rgba(255,228,154,0)}}
+.pay-status{text-align:center;font-size:1.08rem}
+.pay-status.good{color:var(--leaf)}
+.pay-status small{display:block;color:var(--fg-muted);font-size:.95rem;overflow-wrap:anywhere}
+.warn{color:var(--fg-muted);font-size:.98rem;text-align:center;max-width:640px;margin-inline:auto}
+.link-btn{justify-self:center;background:none;border:0;padding:4px;color:var(--gold-2);font:inherit;font-size:1rem;text-decoration:underline;cursor:pointer}
+.pay-links{display:flex;justify-content:center;gap:8px 28px;flex-wrap:wrap}
+
+/* signing in, and who is signed in */
+#signin,#nochar{display:grid;gap:18px}
+#signin-form{display:grid;gap:16px}
+.signin-intro{color:var(--fg)}
+.signin-new{color:var(--fg-muted);font-size:1rem}
+.signin-google{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:var(--fg-muted)}
+.account-line{color:var(--fg-muted);font-size:1rem}
+.account-line b{color:var(--fg);font-weight:700;overflow-wrap:anywhere}
+.account-line .link-btn{padding:0 4px}
+.account-note b{color:var(--gold-2);font-weight:700;overflow-wrap:anywhere}
+
+/* support: the report of a payment problem */
+.support{max-width:820px;margin:24px auto 0;padding:26px;border:1px solid var(--line);border-radius:10px;background:var(--bg-2);display:grid;gap:16px;justify-items:start}
+.support>h2{font-size:1.2rem;font-weight:700;color:var(--gold-2);letter-spacing:.04em}
+.support-intro{color:var(--fg-muted);font-size:1.02rem}
+.support form{display:grid;gap:18px;width:100%}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field-row .field,.field.wide{max-width:none}
+.btn-ghost{background:transparent;color:var(--gold-2)}
+.btn-ghost:hover{background:rgba(226,182,74,.14)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.support-done{color:var(--leaf);font-size:1.05rem}
+@media (max-width:640px){.support{padding:22px 16px}.field-row{grid-template-columns:1fr}}
+
+footer{padding-block:34px;border-top:1px solid var(--line);color:var(--fg-muted);font-size:.95rem}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.steps li.now::before{animation:none}}
+@media (max-width:820px){.reasons{grid-template-columns:1fr;max-width:520px;margin-inline:auto}}
+@media (max-width:640px){body{font-size:17px}main{padding-block:36px 56px}.brand{font-size:.8rem;letter-spacing:.02em}.nav ul{gap:12px}.nav ul a{font-size:.7rem}.nav .wrap{justify-content:center}.give{padding:26px 16px}
+  .picks{grid-template-columns:repeat(2,1fr)}.picks.wide{grid-template-columns:1fr}.pay-grid{grid-template-columns:1fr;justify-items:center}.pay-lines{width:100%}.steps li{font-size:.62rem;letter-spacing:.04em}}
+.nav ul{margin-left:auto}
+.nav-status{display:inline-flex;align-items:center;gap:8px;flex:none;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-family:var(--font-display);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-muted);white-space:nowrap}
+.nav-status b{font-weight:inherit}
+.nav-status i{width:8px;height:8px;border-radius:50%;background:var(--fg-muted)}
+.nav-status.online i{background:var(--leaf);box-shadow:0 0 10px var(--leaf)}
+.nav-status.offline i{background:#ff9c8a;box-shadow:0 0 10px #ff9c8a}
+.nav-right{display:flex;align-items:center;gap:12px;flex:none}
+.nav-play{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:10px;padding:11px 24px;border-radius:8px;border:2px solid var(--gold-2);background:linear-gradient(180deg,#fff3c4,var(--gold) 50%,var(--gold-dim));color:#1b1200;text-decoration:none;font-family:var(--font-display);font-weight:900;font-size:1.05rem;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;box-shadow:0 0 0 0 rgba(255,228,154,.7),0 6px 22px rgba(226,182,74,.5);animation:play-glow 1.8s ease-out infinite;transition:transform .15s ease}
+.nav-play svg{width:18px;height:18px;fill:currentColor;flex:none}
+.nav-play::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:play-sheen 2.8s ease-in-out infinite}
+.nav-play:hover{transform:translateY(-2px) scale(1.05)}
+@keyframes play-glow{0%{box-shadow:0 0 0 0 rgba(255,228,154,.75),0 6px 22px rgba(226,182,74,.5)}70%,100%{box-shadow:0 0 0 16px rgba(255,228,154,0),0 6px 22px rgba(226,182,74,.5)}}
+@keyframes play-sheen{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.nav-play,.nav-play::after{animation:none}.nav-play{transition:none}}
+.nav .wrap{max-width:1440px}
+@media (max-width:1400px){.nav .wrap{justify-content:space-between}.nav-right{order:2;margin-left:auto}.nav ul{order:3;flex-basis:100%;margin-left:0;justify-content:center}}
+@media (max-width:640px){.nav .wrap{justify-content:space-between}.nav-status .w{display:none}.nav-status{padding:4px 10px}.nav-right{gap:8px}.nav-play{padding:9px 16px;font-size:.9rem}}
+@media (max-width:520px){.brand{font-size:0;gap:0}}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main navigation">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="">HEARTWOOD ONLINE FOREVER</a>
+    <ul>
+      <li><a href="index.html">Home</a></li>
+      <li><a href="index.html#roadmap">Roadmap</a></li>
+      <li><a href="ranking.html">Ranking</a></li>
+      <li><a href="donate.html" aria-current="page">Donate</a></li>
+      <li><a href="register.html">Create account</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="nav-play" href="play.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>Play now</a>
+      <span class="nav-status checking" id="server-status" role="status" hidden><i></i><span><span class="w">Server </span><b>checking…</b></span></span>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="head">
+    <p class="eyebrow">Donate</p>
+    <h1>Help keep Heartwood online</h1>
+    <p class="lede">Donating is entirely optional. Heartwood Online Forever is free to play, and nobody has to give anything to download it, create an account, or play. A donation goes toward the server and its maintenance.</p>
+  </div>
+
+  <ul class="reasons">
+    <li class="reason">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      <h2>Entirely optional</h2>
+      <p>The game is free and stays free. Donate only if you want to and can; if you would rather not, you are just as welcome here.</p>
+    </li>
+    <li class="reason">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01M6 18h.01"/></svg>
+      <h2>The server</h2>
+      <p>The world runs on a server that is online day and night, and that server has to be paid for every month. Donations go toward that bill.</p>
+    </li>
+    <li class="reason">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <h2>Maintenance</h2>
+      <p>Keeping the game running takes ongoing work: fixing what breaks, updating the server, and keeping it steady. Donations help that work continue.</p>
+    </li>
+  </ul>
+
+  <section class="give" aria-labelledby="give-title">
+    <h2 id="give-title">Donate with cryptocurrency</h2>
+    <p class="give-intro">As a thank-you for supporting the server and its maintenance, every donation comes with gems for your game account, shared by all your characters.</p>
+    <p class="give-note" id="give-note" role="status">Loading…</p>
+    <noscript><p class="give-note">Donating needs JavaScript: the page asks the game server for your amount and shows when your payment has arrived.</p></noscript>
+
+    <!-- Step 1: which pack, which coin. The packs and the coins are listed by the game server (/api/donate/info). -->
+    <!-- Before anything: sign in. Only a signed-in game account can donate, and it must have a character; the gems are the account's, shared by its characters (POST /api/login, or Google; then POST /api/donate/account for the account's characters). -->
+    <div id="signin" hidden>
+      <p class="signin-intro">Sign in with your game account first. The gems go to that account, for all your characters.</p>
+      <form id="signin-form" novalidate>
+        <label class="field">
+          <span>Email</span>
+          <input id="signin-email" name="email" type="email" maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="signin-password" name="password" type="password" maxlength="200" autocomplete="current-password">
+        </label>
+        <p class="form-error" id="signin-error" role="alert" hidden></p>
+        <div class="form-end">
+          <button class="btn btn-gold" type="submit" id="signin-go">Sign in</button>
+          <span class="signin-new">No account yet? <a href="register.html">Create one</a></span>
+        </div>
+      </form>
+      <div class="signin-google" id="signin-google-wrap" hidden>
+        <span>or</span>
+        <div id="signin-google"></div>
+      </div>
+    </div>
+
+    <!-- Signed in, but the account has no character: one has to be made in the game first. -->
+    <div id="nochar" hidden>
+      <p class="account-line">Signed in as <b class="account-name"></b>. <button class="link-btn account-out" type="button">Sign out</button></p>
+      <p>This account has no character yet. Create a character in the game first, then come back here to donate.</p>
+      <div class="form-end">
+        <a class="btn btn-gold" href="play.html">Get the game</a>
+        <button class="btn btn-ghost" type="button" id="nochar-again">I created one, check again</button>
+      </div>
+    </div>
+
+    <form id="give-form" novalidate hidden>
+      <p class="account-line">Signed in as <b class="account-name"></b>. <button class="link-btn account-out" type="button">Sign out</button></p>
+      <p class="account-note">The gems go to your account. Every character on it shares them: <b id="give-characters"></b>.</p>
+      <fieldset class="choices">
+        <legend>Gem pack</legend>
+        <div class="picks" id="give-packs"></div>
+      </fieldset>
+      <fieldset class="choices">
+        <legend>Pay with</legend>
+        <div class="picks wide" id="give-networks"></div>
+        <p class="fee-note"><b>Remember the network fee.</b> Every network charges its own small fee on top of your donation: in LTC on Litecoin, in TRX on TRON, in BNB on BNB Smart Chain. Keep a little extra in your wallet for it before you send.</p>
+      </fieldset>
+      <p class="form-error" id="give-error" role="alert" hidden></p>
+      <div class="form-end">
+        <button class="btn btn-gold" type="submit" id="give-go">Continue</button>
+      </div>
+    </form>
+
+    <!-- Step 2: the exact amount and the address of this order, and how far the payment is (/api/donate/status, asked every ten seconds). -->
+    <div id="pay" hidden>
+      <p class="pay-for" id="pay-for"></p>
+      <div class="pay-grid">
+        <img class="pay-qr" id="pay-qr" alt="QR code of the address" width="176" height="176" hidden>
+        <dl class="pay-lines">
+          <div><dt>Send exactly</dt><dd><span class="pay-amount" id="pay-amount"></span><button class="small-btn" type="button" data-copy="pay-amount-number">Copy</button><span id="pay-amount-number" hidden></span></dd></div>
+          <div><dt>On</dt><dd id="pay-network"></dd></div>
+          <div><dt>Network fee</dt><dd class="fee-note" id="pay-fee"></dd></div>
+          <div><dt>To this address</dt><dd><code id="pay-address"></code><button class="small-btn" type="button" data-copy="pay-address">Copy</button></dd></div>
+        </dl>
+      </div>
+      <ol class="steps" id="pay-steps" aria-hidden="true">
+        <li>Waiting for payment</li>
+        <li>Payment seen</li>
+        <li>Confirmed</li>
+        <li>Gems delivered</li>
+      </ol>
+      <p class="pay-status" id="pay-status" role="status"></p>
+      <p class="warn">The amount is how your payment is recognised, so send exactly that amount, on that network. From an exchange, make sure the amount that arrives is exactly this one, with the exchange's fee on top. A crypto payment cannot be reversed.</p>
+      <div class="pay-links">
+        <button class="link-btn" type="button" id="pay-new">Start another donation</button>
+        <button class="link-btn" type="button" id="pay-problem">Report a problem with this payment</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Support: a payment that did not turn into gems is reported here (POST /api/donate/report) and read on the admin page's Donations tab. -->
+  <section class="support" aria-labelledby="support-title">
+    <h2 id="support-title">Problem with a payment?</h2>
+    <p class="support-intro">If you paid and your gems did not arrive, or you sent a different amount than the page asked for, send us a report. Every report is checked against the payments that came in.</p>
+    <button class="btn btn-ghost" type="button" id="support-open" aria-expanded="false" aria-controls="support-form">Report a payment problem</button>
+    <form id="support-form" novalidate hidden>
+      <div class="field-row">
+        <label class="field">
+          <span>Your character's name</span>
+          <input id="support-name" name="character" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </label>
+        <label class="field">
+          <span>Paid with</span>
+          <select id="support-network" name="network">
+            <option value="">Choose…</option>
+            <option value="ltc">LTC · Litecoin network</option>
+            <option value="tron">USDT · TRON network (TRC-20)</option>
+            <option value="bnb">USDT · BNB Smart Chain (BEP-20)</option>
+          </select>
+        </label>
+      </div>
+      <label class="field wide">
+        <span>Transaction ID</span>
+        <input id="support-tx" name="transaction" maxlength="140" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <small>Also called the transaction hash or TXID. Your wallet or exchange shows it in the payment's details.</small>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Amount you sent</span>
+          <input name="amount" maxlength="40" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Where can we answer you? (optional)</span>
+          <input name="contact" maxlength="120" autocomplete="off" placeholder="Email or Discord name">
+        </label>
+      </div>
+      <label class="field wide">
+        <span>What happened?</span>
+        <textarea name="message" maxlength="1000" rows="4"></textarea>
+      </label>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input type="hidden" name="order" id="support-order">
+      <p class="form-error" id="support-error" role="alert" hidden></p>
+      <div class="form-end">
+        <button class="btn btn-gold" type="submit" id="support-send">Send report</button>
+      </div>
+    </form>
+    <p class="support-done" id="support-done" role="status" hidden></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Heartwood Online Forever · <a href="https://discord.gg/57Sj8k3aj" target="_blank" rel="noopener">Discord</a></div>
+  </div>
+</footer>
+
+<script src="assets/config.js"></script>
+<script src="assets/status.js"></script>
+<script src="assets/donate.js?v=7"></script>
+
+</body>
+</html>
