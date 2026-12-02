@@ -243,7 +243,8 @@
       const r = await ask("/api/donate/info?page=" + encodeURIComponent(location.pathname) + "&first=0");
       if (r.status !== 200 || !Array.isArray(r.body.packs)) throw new Error("no info");
       info = r.body;
-    } catch (e) { say("Donations cannot be reached right now. Please try again later.", true); return; }
+    } catch (e) { say("Donations are not open right now. Please check back later."); return; }
+    $("donation-support").hidden = false;
     const id = kept.get();
     if (/^[0-9a-f]{32}$/.test(id)) {
       try {

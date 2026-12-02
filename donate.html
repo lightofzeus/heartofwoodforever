@@ -297,7 +297,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
   </section>
 
   <!-- Support: a payment that did not turn into gems is reported here (POST /api/donate/report) and read on the admin page's Donations tab. -->
-  <section class="support" aria-labelledby="support-title">
+  <section class="support" id="donation-support" aria-labelledby="support-title" hidden>
     <h2 id="support-title">Problem with a payment?</h2>
     <p class="support-intro">If you paid and your gems did not arrive, or you sent a different amount than the page asked for, send us a report. Every report is checked against the payments that came in.</p>
     <button class="btn btn-ghost" type="button" id="support-open" aria-expanded="false" aria-controls="support-form">Report a payment problem</button>
@@ -355,7 +355,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 
 <script src="assets/config.js"></script>
 <script src="assets/status.js"></script>
-<script src="assets/donate.js?v=7"></script>
+<script src="assets/donate.js?v=8"></script>
 
 </body>
 </html>
