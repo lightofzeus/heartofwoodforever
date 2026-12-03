@@ -78,6 +78,17 @@ main{flex:1;padding-block:56px 72px}
 .pick-box{display:grid;gap:2px;height:100%;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg-3);text-align:center}
 .pick-box b{font-family:var(--font-display);font-weight:900;font-size:1.25rem;color:var(--gold-2);letter-spacing:.04em;line-height:1.3}
 .pick-box small{color:var(--fg-muted);font-size:.92rem;line-height:1.35}
+/* a gem pack's card: the price, the plain amount crossed out with the bonus beside it, then the gems in all, large */
+.picks.packs{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pick-box.pack{gap:2px;padding:14px 10px 14px;align-content:center}
+.pick-box.pack b{font-size:1.12rem;color:var(--fg);letter-spacing:.02em}
+.pack-sum{margin-top:4px;font-size:.95rem;line-height:1.3;font-variant-numeric:tabular-nums}
+.pack-sum s{display:inline-block;padding:0 3px;color:var(--fg-muted);text-decoration:none;
+  background:linear-gradient(to bottom right,transparent calc(50% - 1px),var(--ember,#e2725b) calc(50% - 1px),var(--ember,#e2725b) calc(50% + 1px),transparent calc(50% + 1px))}
+.pack-sum i{font-style:normal;font-weight:700;color:var(--leaf)}
+.pick .pick-box.pack .pack-gems{font-family:var(--font-display);font-weight:900;font-size:1.5rem;line-height:1.2;letter-spacing:.02em;color:var(--gold-2);text-shadow:0 0 14px rgba(240,200,90,.35)}
+@media (max-width:640px){.picks.packs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pick-box.pack{padding:12px 6px}.pick-box.pack b{font-size:1rem;letter-spacing:0}
+  .pack-sum{font-size:.84rem}.pick .pick-box.pack .pack-gems{font-size:1.18rem;letter-spacing:0}}
 .pick:hover .pick-box{border-color:var(--gold)}
 .pick input:checked+.pick-box{border-color:var(--gold);background:linear-gradient(180deg,rgba(226,182,74,.3),rgba(226,182,74,.1)),var(--bg-3);box-shadow:0 0 0 1px var(--gold)}
 .pick input:checked+.pick-box small{color:var(--fg)}
@@ -115,6 +126,23 @@ main{flex:1;padding-block:56px 72px}
 .warn{color:var(--fg-muted);font-size:.98rem;text-align:center;max-width:640px;margin-inline:auto}
 .link-btn{justify-self:center;background:none;border:0;padding:4px;color:var(--gold-2);font:inherit;font-size:1rem;text-decoration:underline;cursor:pointer}
 .pay-links{display:flex;justify-content:center;gap:8px 28px;flex-wrap:wrap}
+
+/* the two ways to pay (where the game server offers a second one), and the second one's panel */
+.pay-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.pay-tabs button{padding:12px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--fg-muted);font-family:var(--font-display);font-weight:700;font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.pay-tabs button small{font-size:.68rem;letter-spacing:.12em;opacity:.8;margin-left:4px}
+.pay-tabs button:hover{color:var(--gold-2)}
+.pay-tabs button[aria-selected="true"]{border-color:var(--gold);color:var(--gold-2);background:linear-gradient(180deg,rgba(226,182,74,.3),rgba(226,182,74,.1)),var(--bg-3)}
+.pay-tabs button:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+#qris,#qris-form,#qris-done{display:grid;gap:22px}
+/* the picture is the operator's flyer (the prices and the QR code on it): shown large, with the lines under it */
+#qris .pay-grid{grid-template-columns:minmax(0,1fr);justify-items:center}
+#qris .pay-lines{width:100%}
+.qris-code{display:grid;gap:10px;justify-items:center;width:520px;max-width:100%}
+.qris-qr{width:100%;height:auto;border-radius:8px;display:block}
+.qris-code .small-btn{text-decoration:none;text-align:center}
+.field input[type=file]{padding:8px}
+.steps.three{grid-template-columns:repeat(3,1fr)}
 
 /* signing in, and who is signed in */
 #signin,#nochar{display:grid;gap:18px}
@@ -251,12 +279,84 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       </div>
     </div>
 
-    <form id="give-form" novalidate hidden>
+    <!-- Two ways to pay, where the game server offers a second one to the signed-in visitor (/api/donate/account): the second tab, its name and its words are made by the script from that answer. Everybody else sees no tabs. -->
+    <div class="pay-tabs" id="give-tabs" role="tablist" aria-label="Payment method" hidden>
+      <button type="button" role="tab" id="tab-crypto" aria-controls="give-form" aria-selected="true">Cryptocurrency</button>
+    </div>
+
+    <!-- The second way to pay: the QR code comes from the game server, not from this site. The payment is checked by hand: the donor sends the sender's name, the receipt and, if there is one, the reference number (POST /api/donate/qris/pay). -->
+    <div id="qris" role="tabpanel" hidden>
+      <p class="account-line">Signed in as <b class="account-name"></b>. <button class="link-btn account-out" type="button">Sign out</button></p>
+      <p class="account-note">The gems go to your account. Every character on it shares them: <b id="qris-characters"></b>.</p>
+      <form id="qris-form" novalidate>
+        <fieldset class="choices">
+          <legend>1. Choose a gem pack</legend>
+          <div class="picks packs" id="qris-packs"></div>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>2. Scan and pay</legend>
+          <div class="pay-grid">
+            <div class="qris-code">
+              <img class="qris-qr" id="qris-qr" alt="How to pay: the prices and the QR code to scan" hidden>
+              <p class="give-note" id="qris-qr-note" role="status">Loading the payment picture…</p>
+              <a class="small-btn" id="qris-save" download="heartwood-payment.jpg" hidden>Save image</a>
+            </div>
+            <dl class="pay-lines">
+              <div><dt>Pay exactly</dt><dd><span class="pay-amount" id="qris-amount">Choose a pack</span></dd></div>
+              <div id="qris-name-row" hidden><dt>Receiver</dt><dd id="qris-name"></dd></div>
+              <div><dt>How</dt><dd class="fee-note" id="qris-how"></dd></div>
+            </dl>
+          </div>
+        </fieldset>
+        <fieldset class="choices">
+          <legend>3. Send your payment details</legend>
+          <div class="field-row">
+            <label class="field">
+              <span>Sender's name</span>
+              <input id="qris-sender" name="sender" maxlength="80" autocomplete="name">
+              <small>The name on the bank account or e-wallet you paid from.</small>
+            </label>
+            <label class="field">
+              <span>Reference number (optional)</span>
+              <input id="qris-reference" name="reference" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <small>The reference or transaction number on your receipt, if it shows one.</small>
+            </label>
+          </div>
+          <label class="field wide">
+            <span>Payment receipt</span>
+            <input id="qris-receipt" name="receipt" type="file" accept="image/*">
+            <small>A screenshot or photo of the receipt from your payment app.</small>
+          </label>
+        </fieldset>
+        <p class="form-error" id="qris-error" role="alert" hidden></p>
+        <div class="form-end">
+          <button class="btn btn-gold" type="submit" id="qris-go">Submit payment</button>
+          <span class="signin-new">These payments are checked by hand and processed within <span class="qris-days">1 working day</span>.</span>
+        </div>
+      </form>
+    </div>
+
+    <!-- A payment of that kind that was sent in: how far it is (/api/donate/status). -->
+    <div id="qris-done" hidden>
+      <p class="pay-for" id="qris-done-for"></p>
+      <ol class="steps three" id="qris-steps" aria-hidden="true">
+        <li>Details received</li>
+        <li>Payment checked</li>
+        <li>Gems delivered</li>
+      </ol>
+      <p class="pay-status" id="qris-status" role="status"></p>
+      <div class="pay-links">
+        <button class="link-btn" type="button" id="qris-new">Start another donation</button>
+        <button class="link-btn" type="button" id="qris-problem">Report a problem with this payment</button>
+      </div>
+    </div>
+
+    <form id="give-form" role="tabpanel" aria-labelledby="tab-crypto" novalidate hidden>
       <p class="account-line">Signed in as <b class="account-name"></b>. <button class="link-btn account-out" type="button">Sign out</button></p>
       <p class="account-note">The gems go to your account. Every character on it shares them: <b id="give-characters"></b>.</p>
       <fieldset class="choices">
         <legend>Gem pack</legend>
-        <div class="picks" id="give-packs"></div>
+        <div class="picks packs" id="give-packs"></div>
       </fieldset>
       <fieldset class="choices">
         <legend>Pay with</legend>
@@ -355,7 +455,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 
 <script src="assets/config.js"></script>
 <script src="assets/status.js"></script>
-<script src="assets/donate.js?v=8"></script>
+<script src="assets/donate.js?v=15"></script>
 
 </body>
 </html>

@@ -38,6 +38,20 @@
     if (tag) { const em = document.createElement("em"); em.className = "pick-tag"; em.textContent = tag; box.append(em); }
     return label;
   }
+  // A gem pack's card: the price, then the plain amount crossed out with the bonus beside it ("2,760 +730 bonus"),
+  // then what the pack gives in all, large ("3,490 gems"). A tag "+730 extra" beside the total was read as 730 on
+  // top of the 3,490. The smallest pack has no bonus: price and gems only.
+  function packPick(name, p, title) {
+    const bonus = p.extra > 0;
+    const label = pick(name, p.cents, title, number(p.gems) + " gems", ""), box = label.querySelector(".pick-box"), gems = box.querySelector("small");
+    box.classList.add("pack"); gems.className = "pack-gems";
+    if (bonus) {
+      const sum = document.createElement("span"), was = document.createElement("s"), extra = document.createElement("i");
+      sum.className = "pack-sum"; was.textContent = number(p.gems - p.extra); extra.textContent = "+" + number(p.extra) + " bonus";
+      sum.append(was, " ", extra); box.insertBefore(sum, gems);
+    }
+    return label;
+  }
   // The network this page recommends, and the coin each network's own fee is paid in.
   const RECOMMENDED = "ltc", FEE_COIN = { ltc: "LTC", tron: "TRX", bnb: "BNB" };
   // ---- before the form: who is signed in ----
@@ -51,7 +65,30 @@
   };
   const signin = $("signin"), nochar = $("nochar"), signinError = $("signin-error"), signinGo = $("signin-go");
   let token = session.get(), googleAsked = false, characters = [];
-  function only(panel) { for (const p of [signin, nochar, form, pay]) p.hidden = p !== panel; }
+  // The second way to pay: what the game server said of it for this visitor (null: not offered here), and which tab
+  // is open. Its tab, its name and its words are made from that answer: this page names no payment method itself.
+  const qrisPanel = $("qris"), qrisDone = $("qris-done"), tabs = $("give-tabs"), title = $("give-title");
+  let qris = null, tab = "crypto", qrisAsks = 0, qrisImage = "";
+  const label = () => (qris && qris.label) || (order && order.network === "qris" && order.network_name) || "";
+  // The second tab, made when the server offers it: "<label> <region>".
+  function offerTab() {
+    let button = $("tab-qris");
+    if (!qris) { if (button) button.remove(); return; }
+    if (!button) {
+      button = document.createElement("button"); button.type = "button"; button.id = "tab-qris"; button.setAttribute("role", "tab");
+      button.setAttribute("aria-controls", "qris"); button.setAttribute("aria-selected", String(tab === "qris"));
+      button.addEventListener("click", () => setTab("qris"));
+      tabs.append(button); qrisPanel.setAttribute("aria-labelledby", "tab-qris");
+    }
+    button.textContent = qris.label || "";
+    if (qris.region) { const small = document.createElement("small"); small.textContent = qris.region; button.append(" ", small); }
+  }
+  function only(panel) {
+    offerTab();
+    for (const p of [signin, nochar, form, pay, qrisPanel, qrisDone]) p.hidden = p !== panel;
+    tabs.hidden = !(qris && (panel === form || panel === qrisPanel));
+    title.textContent = (panel === qrisPanel || panel === qrisDone) && label() ? "Donate with " + label() : "Donate with cryptocurrency";
+  }
   function showSignin(why) {
     order = null; clearInterval(poll); clearInterval(tick);
     say(""); only(signin);
@@ -103,14 +140,129 @@
     if (r.status !== 200 || !Array.isArray(r.body.characters)) { only(null); say(r.body.error || "The game server did not answer. Please try again in a moment.", true); return; }
     for (const el of document.querySelectorAll(".account-name")) el.textContent = r.body.account || "your account";
     characters = r.body.characters;
+    const q = r.body.qris;
+    qris = q && Array.isArray(q.packs) ? q : null;
+    // the server is still finding out where this visitor is: asked again a few times, and the tabs appear when it knows
+    if (q && q.checking && qrisAsks < 6) { qrisAsks++; setTimeout(askQris, 2500); }
     if (!characters.length) { say(""); only(nochar); return; }
-    showForm();
+    if (qris && tab === "qris") showQris(); else showForm();
   }
+  async function askQris() {
+    if (!token || qris) return;
+    try {
+      const r = await ask("/api/donate/account", Object.assign({ body: JSON.stringify({ token }) }, JSON_POST));
+      const q = r.body && r.body.qris;
+      if (q && Array.isArray(q.packs)) { qris = q; if (!form.hidden) only(form); }
+      else if (q && q.checking && qrisAsks < 6) { qrisAsks++; setTimeout(askQris, 2500); }
+    } catch (e) {}
+  }
+
+  // ---- the second way to pay: choose a pack, scan the code, send the sender's name and the receipt ----
+  const qrisError = $("qris-error"), qrisGo = $("qris-go"), qrisForm = $("qris-form");
+  function qrisRefuse(text) { qrisError.textContent = text; qrisError.hidden = !text; }
+  function setTab(which) {
+    tab = which;
+    $("tab-crypto").setAttribute("aria-selected", String(which === "crypto"));
+    if ($("tab-qris")) $("tab-qris").setAttribute("aria-selected", String(which === "qris"));
+    if (which === "qris" && qris) showQris(); else showForm();
+  }
+  $("tab-crypto").addEventListener("click", () => setTab("crypto"));
+  function showQris() {
+    $("qris-characters").textContent = $("give-characters").textContent || characters.map(c => c.name).join(", ");
+    const packs = $("qris-packs");
+    if (!packs.children.length) {
+      for (const p of qris.packs) packs.append(packPick("qcents", p, p.shown));
+      packs.addEventListener("change", () => {
+        const p = qris.packs.find(p => String(p.cents) === String(new FormData(qrisForm).get("qcents")));
+        $("qris-amount").textContent = p ? p.shown : "Choose a pack";
+      });
+    }
+    $("qris-name").textContent = qris.name || ""; $("qris-name-row").hidden = !qris.name; $("qris-how").textContent = qris.how || "";
+    const days = qris.days === 1 ? "1 working day" : qris.days + " working days";
+    for (const el of document.querySelectorAll(".qris-days")) el.textContent = days;
+    say(""); qrisRefuse(""); only(qrisPanel);
+    if (!qrisImage) loadQr();
+  }
+  // The QR code is the game server's to give, to a signed-in visitor it offers this to; it is not a file of this site.
+  async function loadQr() {
+    const img = $("qris-qr"), noteQr = $("qris-qr-note"), save = $("qris-save");
+    noteQr.textContent = "Loading the payment picture…"; noteQr.hidden = false; noteQr.classList.remove("failed");
+    try {
+      const r = await ask("/api/donate/qris", Object.assign({ body: JSON.stringify({ token }) }, JSON_POST));
+      if (r.body.signin) { signOut("Your sign-in has run out. Please sign in again."); return; }
+      if (!/^data:image\/(png|jpeg);base64,/.test(r.body.image || "")) throw new Error(r.body.error || "");
+      qrisImage = r.body.image;
+      img.src = qrisImage; img.hidden = false; noteQr.hidden = true;
+      save.href = qrisImage; save.download = "heartwood-payment." + (qrisImage.startsWith("data:image/png") ? "png" : "jpg"); save.hidden = false;
+    } catch (e) { noteQr.textContent = e.message || "The payment picture could not be loaded. Please try again in a moment."; noteQr.classList.add("failed"); }
+  }
+  // The receipt as a JPEG of a moderate size: a phone's screenshot is several megabytes, and nothing but the picture is sent.
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not a picture")); };
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        for (const [side, quality] of [[1500, 0.82], [1100, 0.72], [800, 0.6]]) {
+          const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const data = canvas.toDataURL("image/jpeg", quality);
+          if (data.length <= 1000000) { resolve(data); return; }
+        }
+        reject(new Error("too large"));
+      };
+      img.src = url;
+    });
+  }
+  qrisForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const data = new FormData(qrisForm), cents = Number(data.get("qcents") || 0), sender = String(data.get("sender") || "").trim(), reference = String(data.get("reference") || "").trim();
+    const file = $("qris-receipt").files[0];
+    if (!cents) { qrisRefuse("Choose a gem pack."); return; }
+    if (sender.length < 2) { qrisRefuse("Type the sender's name: the name on the bank account or e-wallet you paid from."); $("qris-sender").focus(); return; }
+    if (!file) { qrisRefuse("Attach a picture of your payment receipt (a screenshot or a photo)."); $("qris-receipt").focus(); return; }
+    qrisRefuse(""); qrisGo.disabled = true;
+    try {
+      let receipt;
+      try { receipt = await shrink(file); }
+      catch (err) { qrisRefuse("That file could not be read as a picture. Attach a screenshot or a photo of the receipt (JPG or PNG)."); return; }
+      const r = await ask("/api/donate/qris/pay", Object.assign({ body: JSON.stringify({ token, cents, sender, reference, receipt }) }, JSON_POST));
+      if (r.body.signin) signOut("Your sign-in has run out. Please sign in again.");
+      else if (r.body.error || !r.body.id) qrisRefuse(r.body.error || "The game server did not answer. Please try again in a moment.");
+      else { qrisForm.reset(); $("qris-amount").textContent = "Choose a pack"; kept.set(r.body.id); showOrder(r.body); }
+    } catch (err) { qrisRefuse("The game server could not be reached. Please try again in a moment."); }
+    finally { qrisGo.disabled = false; }
+  });
+  // A payment of that kind that was sent in: received, checked by hand, gems delivered (or not confirmed).
+  function showQrisOrder(o) {
+    order = o; say(""); only(qrisDone);
+    $("qris-done-for").textContent = "";
+    const gems = document.createElement("b"); gems.textContent = number(o.gems) + " gems";
+    $("qris-done-for").append(gems, " for the account " + o.account + " (" + (o.shown || o.amount) + ")");
+    const steps = $("qris-steps").children, line = $("qris-status");
+    const at = o.delivered ? 3 : o.status === "confirmed" ? 2 : o.status === "review" ? 1 : -1;
+    for (let k = 0; k < steps.length; k++) { steps[k].classList.toggle("done", k < at); steps[k].classList.toggle("now", k === at); }
+    const tell = (text, small, good) => {
+      line.textContent = text; line.classList.toggle("good", !!good);
+      if (small) { const s = document.createElement("small"); s.textContent = small; line.append(s); }
+    };
+    const days = qris && qris.days > 1 ? qris.days + " working days" : "1 working day";
+    if (o.delivered) tell("Thank you! " + number(o.gems) + " gems were added to your account.", "", true);
+    else if (o.status === "confirmed") tell("Payment confirmed. Your gems are being added now…", "", true);
+    else if (o.status === "review") tell("Thank you! Your payment details were received.", (label() || "These") + " payments are checked by hand and processed within " + days + ". You can close this page and come back; the gems arrive either way.");
+    else tell("This payment could not be confirmed.", "If you did pay, report it with the form below and include your reference number, so that it can be checked again.");
+    clearInterval(poll); clearInterval(tick);
+    if (!o.delivered && (o.status === "review" || o.status === "confirmed")) poll = setInterval(check, o.status === "confirmed" ? 10000 : 30000);
+  }
+  $("qris-new").addEventListener("click", () => { kept.set(""); enter(); });
   function showForm() {
     // who shares the account's gems: "Aria (level 30 Mage), Ariel (level 4 Rogue)"
     $("give-characters").textContent = characters.map(c => c.name + " (level " + c.level + (CLASS[c.class] ? " " + CLASS[c.class] : "") + ")").join(", ");
     if (!$("give-packs").children.length) {
-      for (const p of info.packs) $("give-packs").append(pick("cents", p.cents, "$" + p.price, number(p.gems) + " gems", p.extra > 0 ? "+" + number(p.extra) + " extra" : ""));
+      for (const p of info.packs) $("give-packs").append(packPick("cents", p, "$" + p.price));
       for (const n of info.networks) $("give-networks").append(pick("network", n.id, n.coin, n.name, n.id === RECOMMENDED ? "Recommended" : ""));
     }
     say(""); refuse(""); only(form);
@@ -151,6 +303,7 @@
     else line("This order ran out of time.", "Already paid? A payment that arrives within a day is still matched, and this page will show it. Otherwise start another donation.");
   }
   function showOrder(o) {
+    if (o.network === "qris") { showQrisOrder(o); return; }
     order = o; endsAt = Date.now() + o.expires_in * 1000;
     say(""); only(pay);
     $("pay-for").textContent = "";
@@ -175,7 +328,7 @@
       if (r.status === 404) { kept.set(""); enter(); return; }
       if (r.status !== 200 || !r.body.id) return; // the server is away for a moment: asked again at the next turn
       const changed = r.body.status !== order.status || r.body.delivered !== order.delivered;
-      if (changed) showOrder(r.body); else { order = r.body; endsAt = Date.now() + r.body.expires_in * 1000; showStatus(); }
+      if (changed || r.body.network === "qris") showOrder(r.body); else { order = r.body; endsAt = Date.now() + r.body.expires_in * 1000; showStatus(); }
     } catch (e) {}
   }
   $("pay-new").addEventListener("click", () => {
@@ -205,6 +358,10 @@
     // what is already known is filled in: a character of the signed-in account, the order on the page
     const name = $("support-name"), network = $("support-network");
     if (!name.value && characters.length) name.value = characters[0].name;
+    // the second way to pay is listed only where it is offered, or for a payment of that kind this page is showing
+    if ((qris || (order && order.network === "qris")) && !network.querySelector('option[value="qris"]')) {
+      const option = document.createElement("option"); option.value = "qris"; option.textContent = label(); network.append(option);
+    }
     if (order) { if (!network.value) network.value = order.network; $("support-order").value = order.id; }
     supportError.hidden = true; supportDone.hidden = true;
     support.hidden = false; supportOpen.hidden = true; supportOpen.setAttribute("aria-expanded", "true");
@@ -214,6 +371,7 @@
   if (support && supportOpen) {
     supportOpen.addEventListener("click", openSupport);
     $("pay-problem").addEventListener("click", openSupport);
+    $("qris-problem").addEventListener("click", openSupport);
     support.addEventListener("submit", async e => {
       e.preventDefault();
       const data = new FormData(support), body = {};
