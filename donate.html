@@ -62,7 +62,7 @@ main{flex:1;padding-block:56px 72px}
 .btn:focus-visible,.small-btn:focus-visible,.link-btn:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
 
 /* the order: a name, a pack, a coin */
-#give-form{display:grid;gap:22px}
+#give-form,#card,#card-done{display:grid;gap:22px}
 .field{display:grid;gap:6px;max-width:420px}
 .field span,.choices legend{font-family:var(--font-display);font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);font-weight:700}
 .field input,.field select,.field textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 14px;width:100%}
@@ -351,6 +351,40 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
       </div>
     </div>
 
+    <!-- Payment by card, where the game server offers it: the pack is chosen here, the card is typed on the payment provider's own page, and the game server is told when it is paid. -->
+    <form id="card" role="tabpanel" novalidate hidden>
+      <p class="account-line">Signed in as <b class="account-name"></b>. <button class="link-btn account-out" type="button">Sign out</button></p>
+      <p class="account-note">The gems go to your account. Every character on it shares them: <b id="card-characters"></b>.</p>
+      <fieldset class="choices">
+        <legend>Gem pack</legend>
+        <div class="picks packs" id="card-packs"></div>
+      </fieldset>
+      <p class="fee-note"><b>You pay on a secure payment page.</b> Your card details go to the payment provider only: this site and the game server never see them.</p>
+      <p class="warn" id="card-test" hidden>Test mode: no real money is taken, and only test cards work.</p>
+      <p class="form-error" id="card-error" role="alert" hidden></p>
+      <div class="form-end">
+        <button class="btn btn-gold" type="submit" id="card-go">Continue to payment</button>
+      </div>
+    </form>
+
+    <!-- A payment by card that was started: how far it is (/api/donate/status). -->
+    <div id="card-done" hidden>
+      <p class="pay-for" id="card-done-for"></p>
+      <ol class="steps three" id="card-steps" aria-hidden="true">
+        <li>Payment</li>
+        <li>Confirmed</li>
+        <li>Gems delivered</li>
+      </ol>
+      <p class="pay-status" id="card-status" role="status"></p>
+      <div class="form-end" id="card-resume-row" style="justify-content:center" hidden>
+        <a class="btn btn-gold" id="card-resume" rel="noopener">Continue to payment</a>
+      </div>
+      <div class="pay-links">
+        <button class="link-btn" type="button" id="card-new">Start another donation</button>
+        <button class="link-btn" type="button" id="card-problem">Report a problem with this payment</button>
+      </div>
+    </div>
+
     <form id="give-form" role="tabpanel" aria-labelledby="tab-crypto" novalidate hidden>
       <p class="account-line">Signed in as <b class="account-name"></b>. <button class="link-btn account-out" type="button">Sign out</button></p>
       <p class="account-note">The gems go to your account. Every character on it shares them: <b id="give-characters"></b>.</p>
@@ -455,7 +489,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 
 <script src="assets/config.js"></script>
 <script src="assets/status.js"></script>
-<script src="assets/donate.js?v=15"></script>
+<script src="assets/donate.js?v=16"></script>
 
 </body>
 </html>

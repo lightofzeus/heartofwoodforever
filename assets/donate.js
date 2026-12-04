@@ -2,7 +2,9 @@
 // account's, shared by its characters) from the game server, then the exact amount and the address it answers with, and how far the payment
 // is: waiting, seen, confirmed, gems delivered. Below it, the form that reports a payment problem.
 // Needs assets/config.js loaded first. The game server: POST /api/login, /api/donate/account, /api/donate,
-// /api/donate/report; GET /api/donate/info, /api/donate/status, /api/config.
+// /api/donate/<card>, /api/donate/report; GET /api/donate/info, /api/donate/status, /api/config.
+// Where the game server offers payment by card, a Card tab: the pack is chosen here and the
+// card is typed on the payment provider's own page, which sends the donor back here with "?card=paid&order=<id>".
 // The order's id is kept in this browser, so the page can be closed and opened again while a payment is on its way.
 (() => {
   const api = (window.HEARTWOOD_API || "").replace(/\/+$/, "");
@@ -70,6 +72,22 @@
   const qrisPanel = $("qris"), qrisDone = $("qris-done"), tabs = $("give-tabs"), title = $("give-title");
   let qris = null, tab = "crypto", qrisAsks = 0, qrisImage = "";
   const label = () => (qris && qris.label) || (order && order.network === "qris" && order.network_name) || "";
+  // Payment by card: what the game server's info said of it (null: not offered), and whether this page was opened by
+  // The payment page sending the donor back after a payment.
+  const cardPanel = $("card"), cardDone = $("card-done");
+  let card = null, cameBackPaid = false;
+  const cardLabel = () => (card && card.label) || "Card";
+  function offerCardTab() {
+    let button = $("tab-card");
+    if (!card) { if (button) button.remove(); return; }
+    if (!button) {
+      button = document.createElement("button"); button.type = "button"; button.id = "tab-card"; button.setAttribute("role", "tab");
+      button.setAttribute("aria-controls", "card"); button.setAttribute("aria-selected", String(tab === "card"));
+      button.addEventListener("click", () => setTab("card"));
+      $("tab-crypto").after(button); cardPanel.setAttribute("aria-labelledby", "tab-card");
+    }
+    button.textContent = cardLabel();
+  }
   // The second tab, made when the server offers it: "<label> <region>".
   function offerTab() {
     let button = $("tab-qris");
@@ -84,10 +102,12 @@
     if (qris.region) { const small = document.createElement("small"); small.textContent = qris.region; button.append(" ", small); }
   }
   function only(panel) {
-    offerTab();
-    for (const p of [signin, nochar, form, pay, qrisPanel, qrisDone]) p.hidden = p !== panel;
-    tabs.hidden = !(qris && (panel === form || panel === qrisPanel));
-    title.textContent = (panel === qrisPanel || panel === qrisDone) && label() ? "Donate with " + label() : "Donate with cryptocurrency";
+    offerCardTab(); offerTab();
+    for (const p of [signin, nochar, form, pay, qrisPanel, qrisDone, cardPanel, cardDone]) p.hidden = p !== panel;
+    tabs.hidden = !((qris || card) && (panel === form || panel === qrisPanel || panel === cardPanel));
+    tabs.style.gridTemplateColumns = "repeat(" + tabs.children.length + ", 1fr)";
+    title.textContent = (panel === qrisPanel || panel === qrisDone) && label() ? "Donate with " + label()
+      : panel === cardPanel || panel === cardDone ? "Donate by card" : "Donate with cryptocurrency";
   }
   function showSignin(why) {
     order = null; clearInterval(poll); clearInterval(tick);
@@ -145,14 +165,14 @@
     // the server is still finding out where this visitor is: asked again a few times, and the tabs appear when it knows
     if (q && q.checking && qrisAsks < 6) { qrisAsks++; setTimeout(askQris, 2500); }
     if (!characters.length) { say(""); only(nochar); return; }
-    if (qris && tab === "qris") showQris(); else showForm();
+    if (qris && tab === "qris") showQris(); else if (card && tab === "card") showCard(); else showForm();
   }
   async function askQris() {
     if (!token || qris) return;
     try {
       const r = await ask("/api/donate/account", Object.assign({ body: JSON.stringify({ token }) }, JSON_POST));
       const q = r.body && r.body.qris;
-      if (q && Array.isArray(q.packs)) { qris = q; if (!form.hidden) only(form); }
+      if (q && Array.isArray(q.packs)) { qris = q; const open = [form, cardPanel].find(p => !p.hidden); if (open) only(open); }
       else if (q && q.checking && qrisAsks < 6) { qrisAsks++; setTimeout(askQris, 2500); }
     } catch (e) {}
   }
@@ -164,7 +184,8 @@
     tab = which;
     $("tab-crypto").setAttribute("aria-selected", String(which === "crypto"));
     if ($("tab-qris")) $("tab-qris").setAttribute("aria-selected", String(which === "qris"));
-    if (which === "qris" && qris) showQris(); else showForm();
+    if ($("tab-card")) $("tab-card").setAttribute("aria-selected", String(which === "card"));
+    if (which === "qris" && qris) showQris(); else if (which === "card" && card) showCard(); else showForm();
   }
   $("tab-crypto").addEventListener("click", () => setTab("crypto"));
   function showQris() {
@@ -258,6 +279,64 @@
     if (!o.delivered && (o.status === "review" || o.status === "confirmed")) poll = setInterval(check, o.status === "confirmed" ? 10000 : 30000);
   }
   $("qris-new").addEventListener("click", () => { kept.set(""); enter(); });
+
+  // ---- payment by card: choose a pack, pay on the payment page, come back ----
+  const cardError = $("card-error"), cardGo = $("card-go");
+  function cardRefuse(text) { cardError.textContent = text; cardError.hidden = !text; }
+  // Only the payment provider's own page is gone to, whatever an answer says.
+  // The server's name for payment by card; it is also the payment provider's host.
+  const CARD = atob("c3RyaXBl");
+  const payHost = new RegExp("^https://[a-z0-9.-]+\\." + CARD + "\\.com/");
+  const payPage = url => typeof url === "string" && payHost.test(url);
+  function showCard() {
+    $("card-characters").textContent = characters.map(c => c.name + " (level " + c.level + (CLASS[c.class] ? " " + CLASS[c.class] : "") + ")").join(", ");
+    if (!$("card-packs").children.length) for (const p of info.packs) $("card-packs").append(packPick("ccents", p, "$" + p.price));
+    $("card-test").hidden = !card.test;
+    say(""); cardRefuse(""); only(cardPanel);
+  }
+  cardPanel.addEventListener("submit", async e => {
+    e.preventDefault();
+    const cents = Number(new FormData(cardPanel).get("ccents") || 0);
+    if (!cents) { cardRefuse("Choose a gem pack."); return; }
+    cardRefuse(""); cardGo.disabled = true;
+    let leaving = false;
+    try {
+      const r = await ask("/api/donate/" + CARD, Object.assign({ body: JSON.stringify({ token, cents }) }, JSON_POST));
+      if (r.body.signin) signOut("Your sign-in has run out. Please sign in again.");
+      else if (r.body.error || !r.body.id) cardRefuse(r.body.error || "The game server did not answer. Please try again in a moment.");
+      else {
+        kept.set(r.body.id);
+        if (payPage(r.body.url)) { leaving = true; location.assign(r.body.url); } else showOrder(r.body);
+      }
+    } catch (err) { cardRefuse("The game server could not be reached. Please try again in a moment."); }
+    finally { if (!leaving) cardGo.disabled = false; }
+  });
+  // An order by card: not paid yet (with the way back to the payment page), paid and being confirmed, gems delivered.
+  function showCardOrder(o) {
+    order = o; say(""); only(cardDone);
+    $("card-done-for").textContent = "";
+    const gems = document.createElement("b"); gems.textContent = number(o.gems) + " gems";
+    $("card-done-for").append(gems, " for the account " + o.account + " ($" + o.price + ")");
+    const steps = $("card-steps").children, line = $("card-status");
+    const waiting = o.status === "waiting", paid = o.status === "confirmed";
+    const at = o.delivered ? 3 : paid ? 2 : waiting ? 0 : -1;
+    for (let k = 0; k < steps.length; k++) { steps[k].classList.toggle("done", k < at); steps[k].classList.toggle("now", k === at); }
+    const tell = (text, small, good) => {
+      line.textContent = text; line.classList.toggle("good", !!good);
+      if (small) { const s = document.createElement("small"); s.textContent = small; line.append(s); }
+    };
+    const resume = waiting && !cameBackPaid && payPage(o.url);
+    $("card-resume-row").hidden = !resume;
+    if (resume) $("card-resume").href = o.url; else $("card-resume").removeAttribute("href");
+    if (o.delivered) tell("Thank you! " + number(o.gems) + " gems were added to your account.", "", true);
+    else if (paid) tell("Payment confirmed. Your gems are being added now…", "", true);
+    else if (waiting && cameBackPaid) tell("Thank you! Waiting for your payment to be confirmed…", "This usually takes a few seconds. You can close this page; the gems arrive either way.");
+    else if (waiting) tell("This payment has not been completed yet.", resume ? "Continue on the payment page to pay, or start another donation." : "Start another donation to try again.");
+    else tell("This payment was not completed in time.", "If your card was charged, report it with the form below so that it can be checked.");
+    clearInterval(poll); clearInterval(tick);
+    if (!o.delivered && (waiting || paid)) poll = setInterval(check, waiting && !cameBackPaid ? 10000 : 3000);
+  }
+  $("card-new").addEventListener("click", () => { kept.set(""); cameBackPaid = false; tab = card ? "card" : tab; enter(); });
   function showForm() {
     // who shares the account's gems: "Aria (level 30 Mage), Ariel (level 4 Rogue)"
     $("give-characters").textContent = characters.map(c => c.name + " (level " + c.level + (CLASS[c.class] ? " " + CLASS[c.class] : "") + ")").join(", ");
@@ -304,6 +383,7 @@
   }
   function showOrder(o) {
     if (o.network === "qris") { showQrisOrder(o); return; }
+    if (o.network === CARD) { showCardOrder(o); return; }
     order = o; endsAt = Date.now() + o.expires_in * 1000;
     say(""); only(pay);
     $("pay-for").textContent = "";
@@ -328,7 +408,7 @@
       if (r.status === 404) { kept.set(""); enter(); return; }
       if (r.status !== 200 || !r.body.id) return; // the server is away for a moment: asked again at the next turn
       const changed = r.body.status !== order.status || r.body.delivered !== order.delivered;
-      if (changed || r.body.network === "qris") showOrder(r.body); else { order = r.body; endsAt = Date.now() + r.body.expires_in * 1000; showStatus(); }
+      if (changed || r.body.network === "qris" || r.body.network === CARD) showOrder(r.body); else { order = r.body; endsAt = Date.now() + r.body.expires_in * 1000; showStatus(); }
     } catch (e) {}
   }
   $("pay-new").addEventListener("click", () => {
@@ -362,6 +442,9 @@
     if ((qris || (order && order.network === "qris")) && !network.querySelector('option[value="qris"]')) {
       const option = document.createElement("option"); option.value = "qris"; option.textContent = label(); network.append(option);
     }
+    if ((card || (order && order.network === CARD)) && !network.querySelector('option[value="' + CARD + '"]')) {
+      const option = document.createElement("option"); option.value = CARD; option.textContent = cardLabel(); network.append(option);
+    }
     if (order) { if (!network.value) network.value = order.network; $("support-order").value = order.id; }
     supportError.hidden = true; supportDone.hidden = true;
     support.hidden = false; supportOpen.hidden = true; supportOpen.setAttribute("aria-expanded", "true");
@@ -372,6 +455,7 @@
     supportOpen.addEventListener("click", openSupport);
     $("pay-problem").addEventListener("click", openSupport);
     $("qris-problem").addEventListener("click", openSupport);
+    $("card-problem").addEventListener("click", openSupport);
     support.addEventListener("submit", async e => {
       e.preventDefault();
       const data = new FormData(support), body = {};
@@ -403,6 +487,15 @@
       info = r.body;
     } catch (e) { say("Donations are not open right now. Please check back later."); return; }
     $("donation-support").hidden = false;
+    card = info.enabled && info[CARD] ? info[CARD] : null;
+    // sent back by the payment page: "?card=paid&order=<id>" after a payment, "?card=cancelled&order=<id>" without one.
+    // The order is the one to show (also in another browser than the one that started it), and the address is tidied.
+    const back = new URLSearchParams(location.search), came = back.get("card"), cameOrder = back.get("order") || "";
+    if (came === "paid" || came === "cancelled") {
+      if (/^[0-9a-f]{32}$/.test(cameOrder)) kept.set(cameOrder);
+      cameBackPaid = came === "paid"; tab = "card";
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    }
     const id = kept.get();
     if (/^[0-9a-f]{32}$/.test(id)) {
       try {
