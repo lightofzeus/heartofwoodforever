@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="assets/i18n.js?v=1"></script>
 <meta name="description" content="Create a Heartwood Online Forever game account with an email and password. Not needed if you sign in with Google.">
 <meta name="theme-color" content="#07170f">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -171,11 +172,13 @@ footer small{display:block;max-width:60ch}
   </div>
 </footer>
 
+<script>window.HW && HW.apply()</script>
 <script src="assets/config.js"></script>
 <script src="assets/status.js"></script>
 <script>
 (() => {
   const api = (window.HEARTWOOD_API || "").replace(/\/+$/, "");
+  const T = (window.HW && HW.t) || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, n) => a[n]));
   const $ = id => document.getElementById(id);
   const form = $("signup"), message = $("message"), button = $("submit");
   const email = $("email"), password = $("password"), confirm = $("confirm");
@@ -214,10 +217,10 @@ footer small{display:block;max-width:60ch}
   // The same rules the server applies, checked here first so the answer is immediate.
   function problem() {
     const address = email.value.trim();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address) || address.length > 254) return ["That does not look like an email address.", email];
-    if (password.value.length < 8) return ["Use at least 8 characters for the password.", password];
-    if (password.value !== confirm.value) return ["The two passwords are not the same.", confirm];
-    if (captcha && !captchaToken()) return ["Please complete the captcha first.", null];
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address) || address.length > 254) return [T("That does not look like an email address."), email];
+    if (password.value.length < 8) return [T("Use at least 8 characters for the password."), password];
+    if (password.value !== confirm.value) return [T("The two passwords are not the same."), confirm];
+    if (captcha && !captchaToken()) return [T("Please complete the captcha first."), null];
     return null;
   }
 
@@ -225,39 +228,39 @@ footer small{display:block;max-width:60ch}
     event.preventDefault();
     const found = problem();
     if (found) { say(...found); return; }
-    say(""); button.disabled = true; button.textContent = "Creating…";
+    say(""); button.disabled = true; button.textContent = T("Creating…");
     try {
       const data = await post("/api/signup", { email: email.value.trim(), password: password.value, captcha: captchaToken(), website: $("website").value });
       if (data.ok && data.pending) {
         pendingEmail = data.email; $("verify-email").textContent = data.email;
         form.hidden = true; verify.hidden = false; code.value = ""; say("", null, verifyMessage); code.focus();
       } else {
-        say(data.error || "The account could not be created. Please try again.", /email|account/i.test(data.error || "") ? email : null);
+        say(T(data.error || "The account could not be created. Please try again."), /email|account/i.test(data.error || "") ? email : null);
         captchaReset();
       }
     } catch (error) {
-      say("The game server cannot be reached right now. Please try again in a little while.");
+      say(T("The game server cannot be reached right now. Please try again in a little while."));
     } finally {
-      button.disabled = false; button.textContent = "Create account";
+      button.disabled = false; button.textContent = T("Create account");
     }
   });
 
   verify.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (!/^\d{6}$/.test(code.value.trim())) { say("Enter the 6-digit code from the email.", code, verifyMessage); return; }
-    say("", null, verifyMessage); verifyButton.disabled = true; verifyButton.textContent = "Checking…";
+    if (!/^\d{6}$/.test(code.value.trim())) { say(T("Enter the 6-digit code from the email."), code, verifyMessage); return; }
+    say("", null, verifyMessage); verifyButton.disabled = true; verifyButton.textContent = T("Checking…");
     try {
       const data = await post("/api/verify", { email: pendingEmail, code: code.value.trim() });
       if (data.ok) {
         $("done-email").textContent = pendingEmail;
         verify.hidden = true; done.hidden = false; done.focus();
       } else {
-        say(data.error || "That code could not be checked. Please try again.", code, verifyMessage);
+        say(T(data.error || "That code could not be checked. Please try again."), code, verifyMessage);
       }
     } catch (error) {
-      say("The game server cannot be reached right now. Please try again in a little while.", null, verifyMessage);
+      say(T("The game server cannot be reached right now. Please try again in a little while."), null, verifyMessage);
     } finally {
-      verifyButton.disabled = false; verifyButton.textContent = "Verify";
+      verifyButton.disabled = false; verifyButton.textContent = T("Verify");
     }
   });
 
@@ -265,9 +268,9 @@ footer small{display:block;max-width:60ch}
     say("", null, verifyMessage);
     try {
       const data = await post("/api/resend", { email: pendingEmail });
-      say(data.error || "A new code is on its way.", null, verifyMessage, !data.error);
+      say(T(data.error || "A new code is on its way."), null, verifyMessage, !data.error);
     } catch (error) {
-      say("The game server cannot be reached right now. Please try again in a little while.", null, verifyMessage);
+      say(T("The game server cannot be reached right now. Please try again in a little while."), null, verifyMessage);
     }
   });
 })();

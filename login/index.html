@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../assets/i18n.js?v=1"></script>
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <title>Heartwood Online Forever sign in</title>
@@ -93,17 +94,19 @@
     <div id="google"></div>
   </div>
 </div>
+<script>window.HW && HW.apply()</script>
 <script src="../assets/config.js"></script>
 <script>
 // The game's title screen opens this page with ?provider=GOOGLE&platform=WINDOWS&port=N (the game listens on that
 // local port); the page signs the player in through the game server's API (assets/config.js names the server) and
 // hands the token to the game over ws://localhost:N. Same flow and same API as the server's own sign-in page.
 const api = (window.HEARTWOOD_API || "").replace(/\/+$/, "");
+const T = (window.HW && HW.t) || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, n) => a[n]));
 const q = new URLSearchParams(location.search);
 const port = q.get("port"), platform = q.get("platform") || "", provider = (q.get("provider") || "").toUpperCase();
 let mode = "login", captcha = null, widget = null, pendingEmail = "";
 const $ = id => document.getElementById(id);
-if (!port) $("intro").innerHTML = 'Open this page from the game\'s title screen (the game passes its port here). You can still create an account now, or on the <a href="../register.html">register page</a>.';
+if (!port) $("intro").innerHTML = T("Open this page from the game's title screen (the game passes its port here). You can still create an account now, or on the <1>register page</1>.").replace("<1>", '<a href="../register.html">').replace("</1>", "</a>");
 
 // Android: the game is a plain APK with no launcher to update it, so it tells this page its build number (v=, one
 // base-36 character, written into the sign-in address by tools/android/build_apk.py --build) and assets/android.json
@@ -119,9 +122,9 @@ const updateGate = !android ? Promise.resolve(false) :
     if (!(Number(a.build) > have) || !/^https:\/\//.test(a.apk || "")) return false;
     mustUpdate = true; clearTimeout(autoTimer);
     $("card").className = "card done";
-    $("card").innerHTML = '<h1>Update needed</h1><p id="apkText">A newer version of Heartwood Online Forever for Android is out. ' +
-      'Download it, open the file and tap <b>Update</b>. Your account and characters stay as they are.</p>' +
-      '<a class="button primary" id="apk">Download the update</a><p>Then open the game and sign in again.</p>';
+    $("card").innerHTML = '<h1>' + T("Update needed") + '</h1><p id="apkText">' +
+      T("A newer version of Heartwood Online Forever for Android is out. Download it, open the file and tap <b>Update</b>. Your account and characters stay as they are.") + '</p>' +
+      '<a class="button primary" id="apk">' + T("Download the update") + '</a><p>' + T("Then open the game and sign in again.") + '</p>';
     $("apk").href = a.apk;
     // The download starts by itself, once per build: the game opens this page again at every sign-in attempt, and a
     // second automatic start would only pile up copies of the same file (the button stays for that case). A browser
@@ -129,9 +132,8 @@ const updateGate = !android ? Promise.resolve(false) :
     const key = "hwo-apk-started", started = (() => { try { return localStorage.getItem(key); } catch (e) { return null; } })();
     if (started !== String(a.build)) setTimeout(() => {
       try { localStorage.setItem(key, String(a.build)); } catch (e) {}
-      $("apkText").innerHTML = 'A newer version of Heartwood Online Forever for Android is out and <b>its download has started</b>. ' +
-        'When it finishes, open the file and tap <b>Update</b>. Your account and characters stay as they are.';
-      $("apk").textContent = "Download again";
+      $("apkText").innerHTML = T("A newer version of Heartwood Online Forever for Android is out and <b>its download has started</b>. When it finishes, open the file and tap <b>Update</b>. Your account and characters stay as they are.");
+      $("apk").textContent = T("Download again");
       location.href = a.apk;
     }, 800);
     return true;
@@ -158,8 +160,8 @@ window.captchaReady = () => { if (mode === "register") showCaptcha(true); };
 
 $("toggle").onclick = () => {
   mode = mode === "login" ? "register" : "login";
-  $("submit").textContent = mode === "login" ? "Sign in" : "Create account";
-  $("toggle").textContent = mode === "login" ? "New here? Create an account" : "Have an account? Sign in";
+  $("submit").textContent = mode === "login" ? T("Sign in") : T("Create account");
+  $("toggle").textContent = mode === "login" ? T("New here? Create an account") : T("Have an account? Sign in");
   $("password").autocomplete = mode === "login" ? "current-password" : "new-password";
   for (const id of ["password2Label", "password2", "registerNote"]) $(id).hidden = mode === "login";
   $("forgot").hidden = mode !== "login";                                   // only on the sign-in form
@@ -169,47 +171,47 @@ $("toggle").onclick = () => {
 
 $("form").onsubmit = async e => {
   e.preventDefault(); say("…");
-  if (mode === "register" && $("password").value !== $("password2").value) { say("The passwords do not match.", "err"); $("password2").focus(); return; }
+  if (mode === "register" && $("password").value !== $("password2").value) { say(T("The passwords do not match."), "err"); $("password2").focus(); return; }
   $("submit").disabled = true;
   try {
     const body = { email: $("email").value, password: $("password").value, website: $("website").value, remember: $("keep").checked };
     if (mode === "register") body.captcha = captchaToken();
     const j = await post("/api/" + mode, body);
-    if (j.error) { say(j.error, "err"); if (mode === "register") captchaReset(); return; }
+    if (j.error) { say(T(j.error), "err"); if (mode === "register") captchaReset(); return; }
     if (j.pending) { startVerify(j.email); return; }
     keepOrForget(j, body.email);
-    deliver(j.token, "Signed in.");
-  } catch (err) { say("Could not reach the game server: " + err, "err"); }
+    deliver(j.token, T("Signed in."));
+  } catch (err) { say(T("Could not reach the game server: {0}", err), "err"); }
   finally { const b = $("submit"); if (b) b.disabled = false; }   // deliver() replaces the card, the button with it
 };
 
 function startVerify(email) {
   pendingEmail = email; $("form").hidden = true; $("googleWrap").hidden = true; $("verifyForm").hidden = false;
-  $("verifyIntro").textContent = "We emailed a 6-digit code to " + email + ". Enter it below within 15 minutes (check the spam folder too).";
+  $("verifyIntro").textContent = T("We emailed a 6-digit code to {0}. Enter it below within 15 minutes (check the spam folder too).", email);
   $("code").value = ""; $("code").focus(); say("");
 }
 $("verifyForm").onsubmit = async e => {
   e.preventDefault(); say("…"); $("verifyBtn").disabled = true;
   try {
     const j = await post("/api/verify", { email: pendingEmail, code: $("code").value, remember: $("keep").checked });
-    if (j.error) { say(j.error, "err"); return; }
+    if (j.error) { say(T(j.error), "err"); return; }
     // A server that answers the code with {ok} and no token (it did so for pages on another site, until 2026-11-12):
     // the account is verified now, so sign in with the password still in the form to get the token.
     let token = j.token, answer = j;
     if (!token) {
       const k = await post("/api/login", { email: pendingEmail, password: $("password").value, remember: $("keep").checked });
       token = k.token; answer = k;
-      if (!token) { $("back").onclick(); say(k.error || "Your account is verified. Sign in with your email and password.", k.error ? "err" : "ok"); return; }
+      if (!token) { $("back").onclick(); say(T(k.error || "Your account is verified. Sign in with your email and password."), k.error ? "err" : "ok"); return; }
     }
     keepOrForget(answer, pendingEmail);
-    deliver(token, "Account verified.");
-  } catch (err) { say("Could not reach the game server: " + err, "err"); }
+    deliver(token, T("Account verified."));
+  } catch (err) { say(T("Could not reach the game server: {0}", err), "err"); }
   finally { const b = $("verifyBtn"); if (b) b.disabled = false; }
 };
 $("resend").onclick = async () => {
   say("…");
-  try { const j = await post("/api/resend", { email: pendingEmail }); say(j.error || "A new code is on its way.", j.error ? "err" : "ok"); }
-  catch (err) { say("Could not reach the game server: " + err, "err"); }
+  try { const j = await post("/api/resend", { email: pendingEmail }); say(T(j.error || "A new code is on its way."), j.error ? "err" : "ok"); }
+  catch (err) { say(T("Could not reach the game server: {0}", err), "err"); }
 };
 $("back").onclick = () => { $("verifyForm").hidden = true; $("form").hidden = false; $("googleWrap").hidden = !googleShown; say(""); };
 
@@ -221,33 +223,33 @@ $("forgot").onclick = () => { showOnly("forgotForm"); $("forgotEmail").value = $
 $("forgotBack").onclick = $("resetBack").onclick = () => { showOnly("form"); say(""); };
 async function askReset(email) {
   const j = await post("/api/forgot", { email: email });
-  if (j.error) { say(j.error, "err"); return false; }
+  if (j.error) { say(T(j.error), "err"); return false; }
   resetEmail = email.trim().toLowerCase();
-  $("resetIntro").textContent = "If " + resetEmail + " has an account, a 6-digit code is on its way to it. Enter it below within 15 minutes (check the spam folder too).";
+  $("resetIntro").textContent = T("If {0} has an account, a 6-digit code is on its way to it. Enter it below within 15 minutes (check the spam folder too).", resetEmail);
   return true;
 }
 $("forgotForm").onsubmit = async e => {
   e.preventDefault(); say("…"); $("forgotBtn").disabled = true;
   try { if (await askReset($("forgotEmail").value)) { showOnly("resetForm"); $("resetCode").value = ""; $("resetPassword").value = ""; $("resetPassword2").value = ""; $("resetCode").focus(); say(""); } }
-  catch (err) { say("Could not reach the game server: " + err, "err"); }
+  catch (err) { say(T("Could not reach the game server: {0}", err), "err"); }
   finally { $("forgotBtn").disabled = false; }
 };
 $("resetResend").onclick = async () => {
   say("…");
-  try { if (await askReset(resetEmail)) say("If a minute has passed since the last one, a new code is on its way.", "ok"); }
-  catch (err) { say("Could not reach the game server: " + err, "err"); }
+  try { if (await askReset(resetEmail)) say(T("If a minute has passed since the last one, a new code is on its way."), "ok"); }
+  catch (err) { say(T("Could not reach the game server: {0}", err), "err"); }
 };
 $("resetForm").onsubmit = async e => {
   e.preventDefault();
-  if ($("resetPassword").value !== $("resetPassword2").value) { say("The passwords do not match.", "err"); $("resetPassword2").focus(); return; }
+  if ($("resetPassword").value !== $("resetPassword2").value) { say(T("The passwords do not match."), "err"); $("resetPassword2").focus(); return; }
   say("…"); $("resetBtn").disabled = true;
   try {
     const j = await post("/api/reset", { email: resetEmail, code: $("resetCode").value, password: $("resetPassword").value, remember: $("keep").checked });
-    if (j.error) { say(j.error, "err"); return; }
+    if (j.error) { say(T(j.error), "err"); return; }
     keepOrForget(j, resetEmail);
-    if (port) { deliver(j.token, "Password changed."); return; }
-    showOnly("form"); $("email").value = resetEmail; $("password").value = ""; say("Password changed. Press Play on the game's title screen to sign in.", "ok");
-  } catch (err) { say("Could not reach the game server: " + err, "err"); }
+    if (port) { deliver(j.token, T("Password changed.")); return; }
+    showOnly("form"); $("email").value = resetEmail; $("password").value = ""; say(T("Password changed. Press Play on the game's title screen to sign in."), "ok");
+  } catch (err) { say(T("Could not reach the game server: {0}", err), "err"); }
   finally { const b = $("resetBtn"); if (b) b.disabled = false; }
 };
 
@@ -267,11 +269,11 @@ async function handoff(outcome) {
 }
 function deliver(token, what) {
   if (typeof token !== "string" || token.split(".").length !== 3) {     // never hand the game anything but a sign-in token
-    say("The sign-in did not complete (the server sent no sign-in token). Please sign in again.", "err"); return;
+    say(T("The sign-in did not complete (the server sent no sign-in token). Please sign in again."), "err"); return;
   }
   if (mustUpdate) return;
-  if (!port) { say(what + " Now press Play on the game's title screen and sign in there.", "ok"); return; }
-  $("card").className = "card done"; $("card").innerHTML = "<h1>" + what + "</h1><p>Handing the sign-in to the game…</p>";
+  if (!port) { say(what + " " + T("Now press Play on the game's title screen and sign in there."), "ok"); return; }
+  $("card").className = "card done"; $("card").innerHTML = "<h1>" + what + "</h1><p>" + T("Handing the sign-in to the game…") + "</p>";
   // The Android game has no launcher, so nothing serves a /deliver page on the phone: this page talks to the game's
   // own WebSocket on 127.0.0.1 itself (the browser may ask once to allow it). Sends the token as one text message.
   if (android) {
@@ -280,14 +282,12 @@ function deliver(token, what) {
     // do and can try again without signing in again; the outcome goes to the server's audit trail (handoff()).
     const started = Date.now(); let sent = false, failed = false, timer = null;
     const help = (title, why) => {
-      failed = true; clearTimeout(timer);
+      failed = true; clearTimeout(timer); title = T(title); why = T(why);
       $("card").className = "card";
       $("card").innerHTML = "<h1>" + title + "</h1><p>" + what + " " + why + "</p>" +
-        "<p><b>1.</b> If the browser asks to let this site reach apps or devices on your phone, tap <b>Allow</b>. If you blocked it before: " +
-        "tap the icon left of the address bar, open <b>Permissions</b>, allow it (or reset the permissions), then tap Try again.</p>" +
-        "<p><b>2.</b> The game must stay open behind the browser. If it shows its title screen again when you go back, close other apps, " +
-        "press <b>Play</b> in the game and come back here.</p>" +
-        '<button class="primary" id="retry" type="button">Try again</button>';
+        "<p>" + T("<b>1.</b> If the browser asks to let this site reach apps or devices on your phone, tap <b>Allow</b>. If you blocked it before: tap the icon left of the address bar, open <b>Permissions</b>, allow it (or reset the permissions), then tap Try again.") + "</p>" +
+        "<p>" + T("<b>2.</b> The game must stay open behind the browser. If it shows its title screen again when you go back, close other apps, press <b>Play</b> in the game and come back here.") + "</p>" +
+        '<button class="primary" id="retry" type="button">' + T("Try again") + '</button>';
       $("retry").onclick = () => deliver(token, what);
     };
     try {
@@ -297,7 +297,7 @@ function deliver(token, what) {
         handoff((failed ? "sent-late " : "sent ") + (Date.now() - started) + "ms");
         // back to the game by itself; the button is for a browser that wants a tap before it opens another app
         $("card").className = "card done";
-        $("card").innerHTML = "<h1>" + what + '</h1><p>Returning to the game…</p><a class="button primary" href="' + RETURN_TO_GAME + '">Return to the game</a>';
+        $("card").innerHTML = "<h1>" + what + '</h1><p>' + T("Returning to the game…") + '</p><a class="button primary" href="' + RETURN_TO_GAME + '">' + T("Return to the game") + '</a>';
         setTimeout(() => { location.href = RETURN_TO_GAME; }, 400);
       };
       ws.onerror = () => {
@@ -343,22 +343,22 @@ async function autoSignIn(saved) {
     const j = await post("/api/remember", { remember: saved.t });
     if (j.token) {
       try { if (j.remember) localStorage.setItem(KEEP_KEY, JSON.stringify({ t: j.remember, e: j.email || saved.e })); } catch (e) {}
-      deliver(j.token, "Signed in."); return;
+      deliver(j.token, T("Signed in.")); return;
     }
     if (j.forget) forget();
-    showForm(j.error || "Please sign in again.", saved.e);
-  } catch (err) { showForm("Could not reach the game server: " + err, saved.e); }      // the token is kept: it may work next time
+    showForm(T(j.error || "Please sign in again."), saved.e);
+  } catch (err) { showForm(T("Could not reach the game server: {0}", err), saved.e); }      // the token is kept: it may work next time
 }
 const saved = stored();
 if (saved) {
   $("form").hidden = true; $("remembered").hidden = false;
   if (port) {
-    $("rememberedText").textContent = "Signing in as " + saved.e + "…";
+    $("rememberedText").textContent = T("Signing in as {0}…", saved.e);
     autoTimer = setTimeout(() => autoSignIn(saved), 1500);                              // a moment to choose another account
     $("switchBtn").onclick = () => { clearTimeout(autoTimer); forget(); showForm("", ""); };
   } else {
-    $("rememberedText").textContent = "This device stays signed in as " + saved.e + ". Press the sign-in button on the game's title screen to play.";
-    $("switchBtn").textContent = "Sign out on this device";
+    $("rememberedText").textContent = T("This device stays signed in as {0}. Press the sign-in button on the game's title screen to play.", saved.e);
+    $("switchBtn").textContent = T("Sign out on this device");
     $("switchBtn").onclick = () => { forget(); showForm("", ""); };
   }
 }
@@ -377,11 +377,11 @@ fetch(api + "/api/config?page=" + encodeURIComponent(location.pathname)).then(r 
   googleShown = true; $("googleWrap").hidden = $("form").hidden;      // not over the code step or the remembered-device panel
   const s = document.createElement("script"); s.src = "https://accounts.google.com/gsi/client"; s.async = true;
   s.onload = () => {
-    google.accounts.id.initialize({ client_id: cfg.google_client_id, callback: resp => deliver(resp.credential, "Signed in with Google."), ux_mode: "popup" });
-    google.accounts.id.renderButton($("google"), { theme: "filled_black", size: "large", text: "signin_with", width: 300 });
+    google.accounts.id.initialize({ client_id: cfg.google_client_id, callback: resp => deliver(resp.credential, T("Signed in with Google.")), ux_mode: "popup" });
+    google.accounts.id.renderButton($("google"), { theme: "filled_black", size: "large", text: "signin_with", width: 300, locale: (window.HW && HW.lang) || "en" });
   };
   document.head.appendChild(s);
-}).catch(() => { say("The game server cannot be reached right now. Please try again in a little while.", "err"); });
+}).catch(() => { say(T("The game server cannot be reached right now. Please try again in a little while."), "err"); });
 </script>
 </body>
 </html>

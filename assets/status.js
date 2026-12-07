@@ -3,6 +3,7 @@
 (() => {
   const api = (window.HEARTWOOD_API || "").replace(/\/+$/, ""), el = document.getElementById("server-status");
   if (!api || !el) return;
+  const T = (window.HW && HW.t) || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, n) => a[n]));
   const text = el.querySelector("b"); el.hidden = false; let first = true;
   function show(state, word, title) { el.className = "nav-status " + state; text.textContent = word; el.title = title; }
   async function check() {
@@ -10,8 +11,8 @@
     try {
       const r = await fetch(api + "/api/status?page=" + encodeURIComponent(location.pathname) + "&first=" + (first ? "1" : "0"), { signal: ctl.signal, cache: "no-store" }); const j = await r.json();
       if (!j.online) throw new Error("offline");
-      show("online", "online", "The game server is online");
-    } catch (e) { show("offline", "offline", "The game server is offline, back soon"); }
+      show("online", T("online"), T("The game server is online"));
+    } catch (e) { show("offline", T("offline"), T("The game server is offline, back soon")); }
     finally { clearTimeout(t); first = false; }
   }
   check(); setInterval(check, 60000);

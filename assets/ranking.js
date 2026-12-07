@@ -9,6 +9,7 @@
 // its mount put away, so mounts are not drawn.
 (() => {
   const api = (window.HEARTWOOD_API || "").replace(/\/+$/, "");
+  const T = (window.HW && HW.t) || ((s, ...a) => s.replace(/\{(\d+)\}/g, (m, n) => a[n]));
   const top = document.getElementById("rank-top"), rest = document.getElementById("rank-rest"), note = document.getElementById("rank-note");
   const tabs = document.getElementById("rank-tabs");
   if (!top || !rest || !note) return;
@@ -140,13 +141,13 @@
     const li = el("li", big ? "rank-card rank-" + p.rank : "rank-row");
     li.append(el("span", "rank-no", big ? "#" + p.rank : String(p.rank)));
     const canvas = el("canvas", "rank-sprite"); canvas.width = L ? L.box.width : 48; canvas.height = L ? L.box.height : 52;
-    canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", p.name + "'s character");
+    canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", T("{0}'s character", p.name));
     li.append(canvas);
     const who = el("div", "rank-who");
     who.append(el("span", "rank-name", p.name));
     if (p.guild) who.append(el("span", "rank-guild", p.guild));
     li.append(who, el("span", "rank-class", CLASSES[p.class] || ""));
-    const level = el("span", "rank-level"); level.append(el("small", "", "Level "), el("b", "", String(p.level)));
+    const level = el("span", "rank-level"); level.append(el("small", "", T("Level") + " "), el("b", "", String(p.level)));
     li.append(level);
     if (L) bake(L, p.look || {}).then((parts) => {
       if (!parts) return;
@@ -172,12 +173,12 @@
         drawn.length = 0;
         top.replaceChildren(...players.slice(0, 3).map((p) => entry(L, p, true)));
         rest.replaceChildren(...players.slice(3).map((p) => entry(L, p, false)));
-        note.textContent = players.length ? "Ranked by level, then by experience. Updated every hour."
-          : which === "all" ? "No adventurers are ranked yet. Be the first." : "No " + CLASSES[which] + " is ranked yet. Be the first.";
+        note.textContent = players.length ? T("Ranked by level, then by experience. Updated every hour.")
+          : which === "all" ? T("No adventurers are ranked yet. Be the first.") : T("No {0} is ranked yet. Be the first.", CLASSES[which]);
         note.classList.remove("rank-failed");
       };
       if (tabs && answer.classes) {                               // (a server that lists no classes: the one list, no tabs)
-        const buttons = [["all", "All classes"], ...CLASSES.map((name, k) => [String(k), name])].map(([which, label]) => {
+        const buttons = [["all", T("All classes")], ...CLASSES.map((name, k) => [String(k), name])].map(([which, label]) => {
           const b = el("button", "rank-tab", label);
           b.type = "button"; b.setAttribute("aria-pressed", which === "all" ? "true" : "false");
           b.addEventListener("click", () => { buttons.forEach((o) => o.setAttribute("aria-pressed", o === b ? "true" : "false")); show(which); });
@@ -195,7 +196,7 @@
 
   load().catch(() => {
     top.replaceChildren(); rest.replaceChildren(); if (tabs) tabs.hidden = true;
-    note.textContent = "The ranking cannot be reached right now. Please try again in a little while.";
+    note.textContent = T("The ranking cannot be reached right now. Please try again in a little while.");
     note.classList.add("rank-failed");
   });
 })();
