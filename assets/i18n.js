@@ -2,7 +2,8 @@
 // Load this file in the <head> of every page, before any other script.
 //
 // Which language: "?lang=pt-br" / "?lang=id" / "?lang=en" in the address (kept for the next pages), else what the
-// visitor chose with the switcher, else the first language of the browser that this site has, else English.
+// visitor chose with the switcher, else the first language of the browser that this site has (a visitor in Brazil or
+// Indonesia whose browser asks for neither gets the country's language), else English.
 //
 // How a page is translated: its HTML stays English. When the page has loaded, every piece of text in it is looked
 // up in the language's table (assets/lang/<language>.js: English text -> translation) and replaced; a text that is
@@ -30,7 +31,15 @@
   let lang = known(new URLSearchParams(location.search).get("lang"));
   if (lang) kept.set(lang);
   else lang = known(kept.get());
+  const chosen = !!lang;   // asked for in the address or with the switcher: nothing below changes it
   if (!lang) for (const code of navigator.languages || [navigator.language]) { lang = known(code); if (lang) break; }
+  // The visitor's country, when the service in front of the site says it (a cookie "hwo-cc=BR" set by Cloudflare):
+  // Brazil and Indonesia get their language unless the browser already asked for one of the two.
+  if (!chosen && (!lang || lang === "en")) {
+    let country = "";
+    try { country = (document.cookie.match(/(?:^|;\s*)hwo-cc=([A-Za-z]{2})/) || [])[1] || ""; } catch (e) {}
+    lang = { BR: "pt-BR", ID: "id" }[country.toUpperCase()] || lang;
+  }
   if (!lang) lang = "en";
 
   const tables = {}, patterns = {}, missing = new Set();
