@@ -151,6 +151,26 @@ a.card-link:hover{transform:translateY(-3px);border-color:var(--gold)}
 @media (max-width:1400px){.nav .wrap{justify-content:space-between}.nav-right{order:2;margin-left:auto}.nav ul{order:3;flex-basis:100%;margin-left:0;justify-content:center}}
 @media (max-width:640px){.nav .wrap{justify-content:space-between}.nav-status .w{display:none}.nav-status{padding:4px 10px}.nav-right{gap:8px}.nav-play{padding:9px 16px;font-size:.9rem}}
 @media (max-width:520px){.brand{font-size:0;gap:0}}
+/* One row from 1341px up, at the same text sizes, in every language (measured in Indonesian, the widest): the
+   brand's words only where they fit (from 1701px), the word "Server" from 1401px. Below 1341px the two rows above. */
+@media (min-width:1341px){
+  .nav .wrap{max-width:none;flex-wrap:nowrap;justify-content:space-between}
+  .brand{white-space:nowrap}
+  .nav ul{order:0;flex-basis:auto;margin-left:auto;justify-content:flex-end}
+  .nav ul a{white-space:nowrap}
+  .nav-right{order:0;margin-left:0}
+}
+@media (min-width:1341px) and (max-width:1400px){.nav-status .w{display:none}}
+@media (min-width:1341px) and (max-width:1700px){.brand{font-size:0;gap:0}}
+/* Wide screens: larger links where the whole row still fits (measured in Indonesian, the widest). */
+@media (min-width:1790px){.nav ul{gap:24px}.nav ul a{font-size:.9rem}}
+@media (min-width:1900px){.nav ul{gap:28px}.nav ul a{font-size:1rem}}
+/* Phones: the logo, the Play button, the status and the language in one row, whatever the language ("Main sekarang"
+   is wider than "Play now"): the button keeps its text size and loses some padding; on the narrowest only the
+   status light shows, its word stays for screen readers. Up to 900px the logo stands without the brand's words. */
+@media (max-width:640px){.nav .wrap{gap:8px 10px}.nav-right{gap:8px}.nav-play{padding:9px 12px;letter-spacing:.06em;gap:7px}}
+@media (max-width:420px){.nav-status{position:relative;padding:6px;gap:0}.nav-status>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:900px){.brand{font-size:0;gap:0}}
 </style>
 </head>
 <body>
